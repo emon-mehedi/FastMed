@@ -19,4 +19,5 @@ export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: readPort(process.env.PORT, 4000),
   frontendOrigin: process.env.FRONTEND_ORIGIN ?? "http://localhost:3000",
+  mongodbUri: process.env.MONGODB_URI?.trim() || undefined,
 } as const;
