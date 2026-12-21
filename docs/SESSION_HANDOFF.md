@@ -1,0 +1,44 @@
+# Session Handoff
+
+This document explains how a new OpenCode session should resume development on FastMed.
+
+## First Steps for a New Session
+
+1. Read `AGENTS.md` completely and follow its permanent rules for all work.
+2. Read this file, `docs/PROJECT_OVERVIEW.md`, and `docs/DEVELOPMENT_PROGRESS.md` to understand the current scope, architecture, and stage status.
+3. Inspect the repository before making changes to confirm what actually exists on disk. Documentation may be ahead of or behind implementation.
+4. Check `docs/DATABASE_SCHEMA.md` and `docs/API_DOCUMENTATION.md` for planned-but-unfinalized design notes. Treat them as planning inputs, not finished contracts.
+5. Determine the current development stage from `docs/DEVELOPMENT_PROGRESS.md` and work on the earliest pending or in-progress stage that is unblocked.
+6. Keep frontend code in `client/` and backend code in `server/`. Do not split them into separate repositories.
+
+## Current State
+
+- The repository has been initialized with `client/`, `server/`, and `docs/` directories and the root and documentation files listed in `README.md`.
+- Dependencies are **not installed**. No application functionality is implemented.
+- Schemas and endpoints are **not finalized**. Do not assume they exist.
+- All development stages are marked `PENDING` in `docs/DEVELOPMENT_PROGRESS.md`.
+
+## Rules to Preserve Across Sessions
+
+- Use TypeScript everywhere.
+- Frontend: Next.js App Router, Tailwind CSS, shadcn/ui, with dark and light themes.
+- Backend: Express.js + TypeScript with strict Route → Controller → Service → Model layering.
+- Authentication: Better Auth; backend API protection: JWT.
+- Database: MongoDB Atlas. Payments: Stripe. AI: Google Gemini API.
+- Keep code modular and reusable; avoid unnecessary dependencies and duplication.
+- Never commit or hard-code secrets; use environment variables.
+- Never use browser `alert()`, `confirm()`, or `prompt()`; use in-app UI instead.
+- Do not build fake or nonfunctional features.
+- Never change unrelated working functionality.
+
+## Updating Documentation
+
+- When a design decision becomes final, update the relevant planning document (`DATABASE_SCHEMA.md` or `API_DOCUMENTATION.md`) and remove the placeholder language for that section.
+- When work on a stage begins or finishes, update its status and notes in `docs/DEVELOPMENT_PROGRESS.md`.
+- If a new session changes the architecture, update `docs/PROJECT_OVERVIEW.md` and `README.md` so they stay accurate.
+- Keep this handoff document current if the resume procedure changes.
+
+## Environment Notes
+
+- Required secrets and configuration belong in environment variables (for example `.env` files ignored by Git). Do not add secret values to any committed file.
+- Install dependencies only when starting the corresponding implementation stage, and keep dependency choices minimal.
