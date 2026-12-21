@@ -2,7 +2,7 @@
 
 ## Status
 
-**Initial planning document — no endpoints are finalized or implemented.** The backend will be an Express.js + TypeScript application following the Route → Controller → Service → Model architecture, with JWT protection on protected API routes.
+**Initial planning document — no product endpoints are finalized.** The backend is an Express.js + TypeScript application following the Route → Controller → Service → Model architecture, with JWT protection planned for protected API routes. An operational `GET /api/health` endpoint reports application and MongoDB connection status; it is not a product API endpoint.
 
 ## Conventions to Confirm
 
@@ -58,3 +58,4 @@ No concrete endpoint entries exist yet.
 ## Change Log
 
 - Initial placeholder document created; no finalized endpoints.
+- 2026-12-21: Noted the operational health endpoint and its MongoDB status reporting.

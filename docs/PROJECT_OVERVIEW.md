@@ -51,7 +51,7 @@ FastMed/
 └── docs/     # Documentation
 ```
 
-The frontend and backend live in the same repository to keep shared types, tooling, and documentation close together. Each application owns its own configuration and dependencies; no dependency installation has been performed yet.
+The frontend and backend live in the same repository to keep shared types, tooling, and documentation close together. Each application owns its own configuration and dependencies. Both applications are scaffolded; backend database connectivity is configured through `MONGODB_URI`.
 
 ### Frontend (`client/`)
 
@@ -78,7 +78,7 @@ The frontend and backend live in the same repository to keep shared types, tooli
 
 ### Data and Integrations
 
-- **Database:** MongoDB Atlas, accessed through the backend model layer.
+- **Database:** MongoDB Atlas, accessed through Mongoose from the backend model layer. The connection is established at startup using `MONGODB_URI`, closed during graceful shutdown, and its state is reported by `GET /api/health`. No application models exist yet.
 - **Payments:** Stripe, integrated from the backend service layer.
 - **AI:** Google Gemini API, integrated from the backend service layer.
 

@@ -13,10 +13,11 @@ This document explains how a new OpenCode session should resume development on F
 
 ## Current State
 
-- The repository has been initialized with `client/`, `server/`, and `docs/` directories and the root and documentation files listed in `README.md`.
-- Dependencies are **not installed**. No application functionality is implemented.
-- Schemas and endpoints are **not finalized**. Do not assume they exist.
-- All development stages are marked `PENDING` in `docs/DEVELOPMENT_PROGRESS.md`.
+- The repository has `client/`, `server/`, and `docs/` directories with the root and documentation files listed in `README.md`.
+- Frontend and backend dependencies are installed. The frontend has a minimal homepage; the backend has a health endpoint.
+- MongoDB Atlas connectivity is configured through `MONGODB_URI` in `server/.env` (never committed); a placeholder is in `server/.env.example`. No application models exist yet.
+- Schemas and product endpoints are **not finalized**. Do not assume they exist.
+- Stage 4 (Database setup) is `IN PROGRESS`; see `docs/DEVELOPMENT_PROGRESS.md`.
 
 ## Rules to Preserve Across Sessions
 

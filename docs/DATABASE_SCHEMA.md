@@ -2,7 +2,7 @@
 
 ## Status
 
-**Initial planning document — no schema is finalized.** MongoDB Atlas will be used as the database. The entries below are placeholders to guide future design work and must not be treated as implemented collections, fields, indexes, or relationships.
+**Initial planning document — no schema is finalized.** MongoDB Atlas will be used as the database. The entries below are placeholders to guide future design work and must not be treated as implemented collections, fields, indexes, or relationships. Mongoose connectivity through `MONGODB_URI` is implemented; no application models, validation, or indexes have been created yet.
 
 ## Conventions to Confirm
 
@@ -49,3 +49,4 @@
 ## Change Log
 
 - Initial placeholder document created; no finalized schema.
+- 2026-12-21: Recorded that Mongoose connectivity is implemented while the schema remains unplanned.
