@@ -30,6 +30,35 @@ export const addressSchema = new Schema<Address>(
   { _id: false },
 );
 
+export interface Money {
+  minor: number;
+  currency: string;
+}
+
+export const moneySchema = new Schema<Money>(
+  {
+    minor: {
+      type: Number,
+      required: true,
+      validate: {
+        validator: Number.isInteger,
+        message: "minor must be an integer amount in minor units.",
+      },
+    },
+    currency: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      validate: {
+        validator: isValidCurrencyCode,
+        message: "currency must be an ISO 4217 alpha-3 code.",
+      },
+    },
+  },
+  { _id: false },
+);
+
 export function isValidPhone(value: string): boolean {
   return /^\+[1-9]\d{1,14}$/.test(value);
 }
@@ -82,4 +111,20 @@ export function isValidLocalDate(value: string): boolean {
     date.getUTCMonth() === month - 1 &&
     date.getUTCDate() === day
   );
+}
+
+export function isValidLocalTime(value: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+export function isValidCurrencyCode(value: string): boolean {
+  return /^[A-Z]{3}$/.test(value);
+}
+
+export function isPositiveInteger(value: number): boolean {
+  return Number.isInteger(value) && value > 0;
+}
+
+export function isNonNegativeInteger(value: number): boolean {
+  return Number.isInteger(value) && value >= 0;
 }
