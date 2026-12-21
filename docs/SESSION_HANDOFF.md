@@ -15,8 +15,10 @@ This document explains how a new OpenCode session should resume development on F
 
 - The repository has `client/`, `server/`, and `docs/` directories with the root and documentation files listed in `README.md`.
 - Frontend and backend dependencies are installed. The frontend has a minimal homepage; the backend has a health endpoint.
-- MongoDB Atlas connectivity is configured through `MONGODB_URI` in `server/.env` (never committed); a placeholder is in `server/.env.example`. No application models exist yet.
-- The proposed and refined database schema is documented in `docs/DATABASE_SCHEMA.md`, but Mongoose models are **not implemented**. It covers clinic-specific doctor assignments, recurring and date-specific availability, medical data security guidance, booking status semantics, and role guidance. Treat it as a proposal until models and indexes exist; several decisions remain explicitly unresolved.
+- MongoDB Atlas connectivity is implemented through `MONGODB_URI`; check for a local `server/.env` (never committed) when verifying a live connection. A placeholder is in `server/.env.example`.
+- The proposed and refined database schema is documented in `docs/DATABASE_SCHEMA.md`. Stage 04.2.1 implemented three Mongoose models in `server/src/models/`: `userProfile.model.ts`, `clinic.model.ts`, and `department.model.ts`, plus a shared `shared.ts` for embedded address/validators. The other eight collections are **not implemented**. Treat the schema document's status line as a proposal until all models and indexes exist; several design decisions remain unresolved.
+- Better Auth is **not installed or configured**. No auth collections or custom `User` model were created. `UserProfile.userId` is `string` per the approved design. Official docs confirm Better Auth generates string IDs by default and MongoDB collection names can be customized via `modelName`, but the actual adapter ID representation and collection naming remain unverified until authentication is integrated.
+- Backend `npm run build` and `npm run lint` passed after Stage 04.2.1 and its schema-compliance audit. A runtime schema check confirmed collection names and declared indexes without a database connection; live Atlas index creation was not verified.
 - Product endpoints are **not finalized**; only the operational `GET /api/health` endpoint exists.
 - Stage 4 (Database setup) is `IN PROGRESS`; see `docs/DEVELOPMENT_PROGRESS.md`.
 
