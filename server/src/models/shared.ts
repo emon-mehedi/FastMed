@@ -40,6 +40,7 @@ export const moneySchema = new Schema<Money>(
     minor: {
       type: Number,
       required: true,
+      min: [0, "minor must be a non-negative integer amount in minor units."],
       validate: {
         validator: Number.isInteger,
         message: "minor must be an integer amount in minor units.",
