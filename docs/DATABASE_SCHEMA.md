@@ -2,7 +2,7 @@
 
 ## Status
 
-**Design proposal — not implemented.** This document defines the planned MongoDB Atlas collections, fields, validation rules, indexes, and aggregation support for FastMed. No Mongoose models have been created yet, and no collection should be treated as deployed until the implementation stage completes.
+**Models implemented; Atlas provisioning pending.** All 11 application Mongoose models are implemented in `server/src/models/` with 52 declared indexes (16 unique, 8 partial) and registered centrally in `server/src/models/index.ts`. As of 2026-12-22, the configured MongoDB Atlas database `fastmed` contains 0 collections and 0 indexes; no collection should be treated as deployed until the opt-in provisioning workflow (`npm run provision:indexes` dry run, then `npm run provision:indexes -- --apply`) is authorized, executed, and verified. Design decisions that still require confirmation are listed at the end and are not silently resolved.
 
 This refinement keeps the original **11 collections**. Date-specific availability exceptions are modeled as an additional document shape in `doctorAvailabilities`, and clinic-wide holidays are embedded in `clinics`, so no new collection is introduced. Decisions that still require confirmation are listed at the end and are not silently resolved.
 

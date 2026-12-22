@@ -46,6 +46,10 @@ export async function connectDatabase(): Promise<boolean> {
   try {
     await mongoose.connect(env.mongodbUri, {
       serverSelectionTimeoutMS: 5000,
+      // Collections and indexes are provisioned explicitly via the opt-in
+      // `npm run provision:indexes -- --apply` script, never implicitly at startup.
+      autoIndex: false,
+      autoCreate: false,
     });
     console.log("MongoDB connected.");
     return true;
