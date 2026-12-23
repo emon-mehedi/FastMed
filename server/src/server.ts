@@ -2,6 +2,10 @@ import type { Server } from "node:http";
 import { createApp } from "./app";
 import { connectDatabase, disconnectDatabase } from "./config/database";
 import { env } from "./config/env";
+import {
+  startHoldExpiryScheduler,
+  stopHoldExpiryScheduler,
+} from "./modules/appointments/holdExpiryScheduler";
 
 if (env.authConfigurationError) {
   console.error(
@@ -30,12 +34,14 @@ async function connectDatabaseWithRetry(): Promise<void> {
 }
 
 void connectDatabaseWithRetry();
+startHoldExpiryScheduler();
 
 function shutdown(signal: "SIGINT" | "SIGTERM"): void {
   if (shuttingDown) {
     return;
   }
   shuttingDown = true;
+  stopHoldExpiryScheduler();
   if (databaseRetryTimer) {
     clearTimeout(databaseRetryTimer);
     databaseRetryTimer = undefined;

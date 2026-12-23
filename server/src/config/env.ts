@@ -125,6 +125,16 @@ export const env = {
     5000,
   ),
   trustProxy: readTrustProxy(process.env.TRUST_PROXY),
+  appointmentHoldMinutes: readPositiveInteger(
+    "APPOINTMENT_HOLD_MINUTES",
+    process.env.APPOINTMENT_HOLD_MINUTES,
+    15,
+  ),
+  appointmentHoldCheckIntervalMs: readPositiveInteger(
+    "APPOINTMENT_HOLD_CHECK_INTERVAL_MS",
+    process.env.APPOINTMENT_HOLD_CHECK_INTERVAL_MS,
+    60000,
+  ),
   authRateLimit: {
     window: readPositiveInteger(
       "AUTH_RATE_LIMIT_WINDOW",

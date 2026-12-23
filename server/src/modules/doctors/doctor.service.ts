@@ -623,7 +623,17 @@ export async function patchDoctor(
   }
 }
 
-// Helper for future doctor-only endpoints (Stage 06E+).
+/**
+ * Reads the canonical Better Auth role for a user ID from the trusted server-side
+ * adapter. Used by appointment/availability services to confirm that a referenced
+ * DoctorModel belongs to a user whose canonical role is still "doctor".
+ */
+export async function getCanonicalAuthUserRole(targetUserId: string): Promise<unknown> {
+  const user = await getAuthUserById(targetUserId);
+  return user?.role;
+}
+
+// Helper for doctor-only endpoints.
 // Contract: userId MUST be the trusted authenticated Better Auth user ID (never client-supplied).
 // Authorization requires BOTH canonical Better Auth role === "doctor" (server-side verified)
 // AND an active DoctorModel profile for the same user ID.

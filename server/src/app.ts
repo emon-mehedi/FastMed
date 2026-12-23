@@ -7,7 +7,9 @@ import { getDatabaseStatus } from "./config/database";
 import { env } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
 import { notFound } from "./middleware/notFound";
+import { appointmentRouter } from "./modules/appointments/appointment.routes";
 import { authRouter } from "./modules/auth/auth.routes";
+import { availabilityRouter } from "./modules/availability/availability.routes";
 import { clinicRouter } from "./modules/clinics/clinic.routes";
 import { doctorRouter } from "./modules/doctors/doctor.routes";
 import { healthRouter } from "./modules/health/health.routes";
@@ -78,6 +80,8 @@ export function createApp() {
   app.use("/api/profile", profileRouter);
   app.use("/api/clinics", clinicRouter);
   app.use("/api/doctors", doctorRouter);
+  app.use("/api/availability", availabilityRouter);
+  app.use("/api/appointments", appointmentRouter);
   app.use("/api", authRouter);
 
   app.use(notFound);
