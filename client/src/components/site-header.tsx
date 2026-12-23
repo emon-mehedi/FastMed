@@ -2,16 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HeartPulse, UserRound } from "lucide-react";
+import { Building2, HeartPulse, UserRound } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-const navItems = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon?: typeof UserRound;
+};
+
+const baseNavItems: NavItem[] = [
   { href: "/", label: "Home" },
   { href: "/profile", label: "Profile", icon: UserRound },
-] as const;
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function getSessionRole(session: unknown): string | null {
+  if (!isRecord(session)) return null;
+  const user = session.user;
+  if (!isRecord(user)) return null;
+  return typeof user.role === "string" ? user.role : null;
+}
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const { data: session } = authClient.useSession();
+  const role = getSessionRole(session);
+  const navItems: NavItem[] =
+    role === "admin"
+      ? [...baseNavItems, { href: "/admin/clinics", label: "Clinics", icon: Building2 }]
+      : baseNavItems;
 
   return (
     <header className="border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -25,8 +49,11 @@ export function SiteHeader() {
 
         <nav aria-label="Primary" className="flex items-center gap-1">
           {navItems.map((item) => {
-            const active = pathname === item.href;
-            const Icon = "icon" in item ? item.icon : null;
+            const active =
+              item.href === "/"
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = item.icon;
             return (
               <Link
                 key={item.href}

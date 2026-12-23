@@ -122,3 +122,12 @@ Collections and indexes are provisioned **explicitly**, never by importing model
 - **Auth/RBAC:** All endpoints require authenticated Better Auth JWT. Writes require `admin` role (`requireRoles("admin")`). Reads allow any authenticated role but return active records by default; inactive records are available only via explicit `includeInactive=true` and only for admins.
 - **Validation/safety:** Server-side validation aligned to existing model constraints; unknown fields rejected; invalid ObjectIds return 400; clinic holidays validated as a complete replacement array; PATCH updates mutable fields only (omitted unchanged, nullable fields can be cleared with `null`); no hard deletes (`isActive=false` deactivation). Department routes verify clinic existence and enforce clinic-department relationship (mismatches return 404). Duplicate keys map to safe 409; raw DB errors are not exposed.
 - **Verification:** server `npm run lint`, `npm run build`, and `npm test` (57/57) passed on 2026-12-23. No live Atlas/manual E2E performed.
+
+## Stage 07B Clinic/Department Management UI (Implemented)
+
+- **Scope:** Frontend admin UI for the existing clinic/department backend foundation. No backend/auth/model/schema changes, no role-assignment functionality.
+- **Routes/UI:** `/admin/clinics` (`client/src/app/admin/clinics/page.tsx`, `client/src/components/admin/clinics-manager.tsx`) for paginated clinic list/create/edit with active/inactive status; `/admin/clinics/[clinicId]/departments` (`client/src/app/admin/clinics/[clinicId]/departments/page.tsx`, `client/src/components/admin/departments-manager.tsx`) for clinic-context department list/create/edit/activation toggle.
+- **API integration:** `client/src/lib/admin-api.ts` reuses the existing Better Auth session + `authClient.token()` Bearer-token pattern to call existing `/api/clinics` and nested department endpoints; includes pagination and admin `includeInactive=true` management reads.
+- **Authorization UX:** role-aware navigation (admin-only Clinics link in `client/src/components/site-header.tsx`) and admin-only page gating via Better Auth session role; backend RBAC remains authoritative (403/errors surfaced in-app).
+- **UX/states:** loading, pagination, validation, saving, success, error, and retry states; inline in-app feedback only (no browser dialogs); responsive and dark/light compatible shadcn/Tailwind/Lucide UI.
+- **Verification:** client `npm run lint` and `npm run build` passed on 2026-12-23. No live browser/manual E2E against a running backend was performed.
