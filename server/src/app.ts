@@ -9,6 +9,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { notFound } from "./middleware/notFound";
 import { authRouter } from "./modules/auth/auth.routes";
 import { healthRouter } from "./modules/health/health.routes";
+import { profileRouter } from "./modules/profile/profile.routes";
 import { getSafeErrorMetadata } from "./utils/safeError";
 
 function sendAuthUnavailable(res: express.Response): void {
@@ -72,6 +73,7 @@ export function createApp() {
   app.use(express.json());
 
   app.use("/api/health", healthRouter);
+  app.use("/api/profile", profileRouter);
   app.use("/api", authRouter);
 
   app.use(notFound);
