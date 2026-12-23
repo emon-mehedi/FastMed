@@ -127,6 +127,73 @@ export type DepartmentPatch = Partial<{
   isActive: boolean;
 }>;
 
+export type DoctorMoney = {
+  minor: number;
+  currency: string;
+};
+
+export type DoctorQualification = {
+  degree: string;
+  institution: string;
+  year: number;
+  documentUrl?: string;
+};
+
+export type DoctorClinicAssignment = {
+  clinicId: string;
+  departmentIds: string[];
+  primary: boolean;
+  isActive: boolean;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+};
+
+export type Doctor = {
+  id: string;
+  userId: string;
+  licenseNumber: string;
+  licenseCountry: string;
+  clinicAssignments: DoctorClinicAssignment[];
+  qualifications: DoctorQualification[];
+  bio: string | null;
+  yearsOfExperience: number | null;
+  consultationFee: DoctorMoney;
+  slotDurationMinutes: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DoctorCreateInput = {
+  targetUserId: string;
+  licenseNumber: string;
+  licenseCountry: string;
+  clinicAssignments: DoctorClinicAssignment[];
+  qualifications?: DoctorQualification[];
+  bio?: string;
+  yearsOfExperience?: number;
+  consultationFee: DoctorMoney;
+  slotDurationMinutes: number;
+  isActive?: boolean;
+};
+
+export type DoctorPatch = Partial<{
+  licenseNumber: string;
+  licenseCountry: string;
+  clinicAssignments: DoctorClinicAssignment[];
+  qualifications: DoctorQualification[];
+  bio: string | null;
+  yearsOfExperience: number | null;
+  consultationFee: DoctorMoney;
+  slotDurationMinutes: number;
+  isActive: boolean;
+}>;
+
+export type DoctorPromotionResult = {
+  doctor: Doctor;
+  promoted: boolean;
+};
+
 function listQuery(page: number, limit: number, includeInactive: boolean): string {
   const params = new URLSearchParams();
   params.set("page", String(page));
@@ -177,5 +244,37 @@ export async function patchDepartment(clinicId: string, departmentId: string, pa
   return apiRequest<{ department: Department }>(`/api/clinics/${clinicId}/departments/${departmentId}`, {
     method: "PATCH",
     body: JSON.stringify(patch),
+  });
+}
+
+export async function listDoctors(params: { page: number; limit: number; includeInactive: boolean }) {
+  return apiRequest<{ doctors: Doctor[]; pagination: Pagination }>(
+    `/api/doctors?${listQuery(params.page, params.limit, params.includeInactive)}`,
+  );
+}
+
+export async function getDoctor(doctorId: string, includeInactive: boolean) {
+  const query = includeInactive ? "?includeInactive=true" : "";
+  return apiRequest<{ doctor: Doctor }>(`/api/doctors/${doctorId}${query}`);
+}
+
+export async function createDoctor(input: DoctorCreateInput) {
+  return apiRequest<DoctorPromotionResult>("/api/doctors", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function patchDoctor(doctorId: string, patch: DoctorPatch) {
+  return apiRequest<{ doctor: Doctor }>(`/api/doctors/${doctorId}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function retryDoctorPromotion(doctorId: string) {
+  return apiRequest<DoctorPromotionResult>(`/api/doctors/${doctorId}/onboarding/retry-promotion`, {
+    method: "POST",
+    body: JSON.stringify({}),
   });
 }

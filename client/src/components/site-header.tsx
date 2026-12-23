@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, HeartPulse, UserRound } from "lucide-react";
+import { Building2, HeartPulse, Stethoscope, UserRound } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +34,11 @@ export function SiteHeader() {
   const role = getSessionRole(session);
   const navItems: NavItem[] =
     role === "admin"
-      ? [...baseNavItems, { href: "/admin/clinics", label: "Clinics", icon: Building2 }]
+      ? [
+          ...baseNavItems,
+          { href: "/admin/clinics", label: "Clinics", icon: Building2 },
+          { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
+        ]
       : baseNavItems;
 
   return (
