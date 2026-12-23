@@ -3,21 +3,43 @@ import { createApp } from "./app";
 import { connectDatabase, disconnectDatabase } from "./config/database";
 import { env } from "./config/env";
 
+if (env.authConfigurationError) {
+  console.error(
+    `Authentication is not configured: ${env.authConfigurationError}`,
+  );
+}
+
 const app = createApp();
 
 const server: Server = app.listen(env.port, () => {
   console.log(`FastMed API listening on port ${env.port}`);
 });
 
-void connectDatabase();
-
 let shuttingDown = false;
+let databaseRetryTimer: NodeJS.Timeout | undefined;
+
+async function connectDatabaseWithRetry(): Promise<void> {
+  const connected = await connectDatabase();
+  if (connected || shuttingDown || !env.mongodbUri) {
+    return;
+  }
+
+  databaseRetryTimer = setTimeout(() => {
+    void connectDatabaseWithRetry();
+  }, env.databaseRetryIntervalMs);
+}
+
+void connectDatabaseWithRetry();
 
 function shutdown(signal: "SIGINT" | "SIGTERM"): void {
   if (shuttingDown) {
     return;
   }
   shuttingDown = true;
+  if (databaseRetryTimer) {
+    clearTimeout(databaseRetryTimer);
+    databaseRetryTimer = undefined;
+  }
   console.log(`Received ${signal}. Shutting down...`);
 
   server.close(async () => {

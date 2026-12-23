@@ -1,10 +1,10 @@
 import type { ErrorRequestHandler } from "express";
-import { env } from "../config/env";
 import { HttpError } from "../utils/httpError";
+import { getSafeErrorMetadata } from "../utils/safeError";
 
 export const errorHandler: ErrorRequestHandler = (
   error,
-  _req,
+  req,
   res,
   _next,
 ) => {
@@ -12,16 +12,18 @@ export const errorHandler: ErrorRequestHandler = (
   const statusCode = isHttpError ? error.statusCode : 500;
   const message = isHttpError ? error.message : "Internal server error";
 
-  if (!isHttpError && env.nodeEnv === "development") {
-    console.error(error);
+  if (!isHttpError) {
+    console.error("Unhandled request error.", {
+      event: "http.unhandled_error",
+      method: req.method,
+      path: req.path,
+      ...getSafeErrorMetadata(error),
+    });
   }
 
   res.status(statusCode).json({
     error: {
       message,
-      ...(env.nodeEnv === "development" && !isHttpError
-        ? { stack: error.stack }
-        : {}),
     },
   });
 };
