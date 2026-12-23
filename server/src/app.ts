@@ -9,6 +9,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { notFound } from "./middleware/notFound";
 import { authRouter } from "./modules/auth/auth.routes";
 import { clinicRouter } from "./modules/clinics/clinic.routes";
+import { doctorRouter } from "./modules/doctors/doctor.routes";
 import { healthRouter } from "./modules/health/health.routes";
 import { profileRouter } from "./modules/profile/profile.routes";
 import { getSafeErrorMetadata } from "./utils/safeError";
@@ -76,6 +77,7 @@ export function createApp() {
   app.use("/api/health", healthRouter);
   app.use("/api/profile", profileRouter);
   app.use("/api/clinics", clinicRouter);
+  app.use("/api/doctors", doctorRouter);
   app.use("/api", authRouter);
 
   app.use(notFound);

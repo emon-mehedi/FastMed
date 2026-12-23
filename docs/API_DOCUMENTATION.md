@@ -31,6 +31,11 @@
 | POST | `/api/clinics/:clinicId/departments` | Bearer JWT + `admin` role | Create a department in a clinic | Implemented (clinic/department foundation) |
 | GET | `/api/clinics/:clinicId/departments/:departmentId` | Bearer JWT | Get department detail (clinic-scoped; active only by default) | Implemented (clinic/department foundation) |
 | PATCH | `/api/clinics/:clinicId/departments/:departmentId` | Bearer JWT + `admin` role | Update mutable department fields / deactivate (`isActive=false`) | Implemented (clinic/department foundation) |
+| POST | `/api/doctors` | Bearer JWT + `admin` role | Onboard an existing Better Auth user as a doctor (create Doctor profile + trusted role promotion) | Implemented (Stage 06C) |
+| POST | `/api/doctors/:doctorId/onboarding/retry-promotion` | Bearer JWT + `admin` role | Explicitly retry incomplete onboarding role promotion (no auto-promotion) | Implemented (Stage 06C) |
+| GET | `/api/doctors` | Bearer JWT + `admin` role | List doctor profiles (active only by default; admin can request inactive with `includeInactive=true`) | Implemented (Stage 06C) |
+| GET | `/api/doctors/:doctorId` | Bearer JWT + `admin` role | Get doctor profile detail | Implemented (Stage 06C) |
+| PATCH | `/api/doctors/:doctorId` | Bearer JWT + `admin` role | Update mutable doctor profile fields / replace assignments / deactivate (`isActive=false`) | Implemented (Stage 06C) |
 
 ### `GET /api/profile` (provisional)
 
@@ -102,13 +107,66 @@
 
 **Department shape:** `{ "id", "clinicId", "name", "description": string|null, "isActive", "createdAt", "updatedAt" }`.
 
+### Doctors (Stage 06C backend provider onboarding, provisional)
+
+**Authorization/scope (06C):** Admin-only for all doctor management endpoints. No doctor self-service and no clinic_admin doctor management in 06C. No hard-delete API.
+
+**Trusted role/onboarding rules (server-enforced):**
+- `role` is never accepted from request bodies.
+- Target must be an existing Better Auth user with canonical role `patient` and no existing DoctorModel profile for normal onboarding.
+- Onboarding creates the Doctor profile first, then promotes the Better Auth user role to `doctor` via trusted Better Auth 1.7.31 `internalAdapter.updateUser()` (isolated in service layer). No direct DB role mutation.
+- After promotion update, the service re-reads canonical Better Auth role and only reports success when role is confirmed as `doctor`.
+- If promotion fails or outcome is ambiguous, the service re-reads the target role before any cleanup. If role is already `doctor`, the newly created profile is preserved and a controlled `503` is returned (state needs inspection/retry). If role is still `patient`, compensation deletes only the Doctor profile created by that onboarding request. If role cannot be verified (infrastructure failure), the profile is preserved and a safe `503` is returned. No role grant is performed by compensation.
+- Existing DoctorModel + patient role is treated as incomplete onboarding; API returns `409` and does **not** auto-promote. Use explicit retry endpoint.
+- `POST /api/doctors/:doctorId/onboarding/retry-promotion` promotes only when the linked Better Auth user role is `patient`; returns idempotent success (`promoted:false`) when already `doctor`; returns `409` for `admin`/`clinic_admin` or other non-promotable roles.
+- Never overwrites `admin` or `clinic_admin` roles. Never auto-promotes existing doctor profiles.
+- Deactivation (`isActive:false`) does not change Better Auth roles.
+- Future doctor-specific authorization must require both canonical `doctor` role and an active `DoctorModel` profile. The server-side helper (`requireActiveDoctorProfileByUserId`) enforces both checks by verifying canonical role via trusted Better Auth server-side source and confirming an active `DoctorModel` exists for the same trusted authenticated user ID; it is not exposed as a public endpoint in 06C.
+
+#### `POST /api/doctors`
+- **Auth:** Required (`admin` only).
+- **Body (JSON object):** `targetUserId` (required string), `licenseNumber` (required, trimmed, max 64), `licenseCountry` (required ISO 3166-1 alpha-2, normalized uppercase), `clinicAssignments` (required non-empty array), `qualifications` (optional array), `bio` (optional string, max 2000), `yearsOfExperience` (optional non-negative integer), `consultationFee` (required `{ minor: non-negative int, currency: ISO 4217 alpha-3 }`, currency normalized uppercase), `slotDurationMinutes` (required int 1-480), `isActive` (optional boolean, default model `true`). Unknown fields rejected.
+- **Clinic assignment item:** `clinicId` (ObjectId string), `departmentIds` (non-empty ObjectId string array, unique), `primary` (boolean), `isActive` (boolean, default `true`), `effectiveFrom`/`effectiveTo` (optional ISO 8601 date-time strings; `effectiveTo` must be after `effectiveFrom` when both present). Unknown fields rejected. Assignments must have unique `clinicId`s and at most one active primary assignment.
+- **Assignment integrity (server-enforced):** clinic/department IDs must exist; each department must belong to the assignment clinic; active assignments require active clinic and active departments.
+- **Success (201):** `{ "doctor": Doctor, "promoted": true }`.
+- **Errors:** `400` invalid/unknown fields or invalid assignment references, `401` unauthenticated, `403` non-admin, `404` target user not found, `409` target role/profile not onboardable (including existing profile + patient role requiring retry) or license/profile conflict, `503` auth service unavailable / promotion failure (with compensation attempt for newly created profile).
+
+#### `POST /api/doctors/:doctorId/onboarding/retry-promotion`
+- **Auth:** Required (`admin` only).
+- **Params:** `doctorId` must be a valid ObjectId.
+- **Body:** empty object or omitted. Unknown fields rejected.
+- **Success (200):** `{ "doctor": Doctor, "promoted": boolean }` (`promoted:false` when already doctor).
+- **Errors:** `400` invalid id/body, `401`, `403`, `404` doctor profile or linked Better Auth user not found, `409` linked role is non-promotable (`admin`/`clinic_admin`/other), `503` auth service unavailable/promotion failure.
+
+#### `GET /api/doctors`
+- **Auth:** Required (`admin` only).
+- **Query:** `page` (default 1), `limit` (default 20, max 100), `includeInactive` (`true`/`false`, default `false`; admin-only semantics preserved).
+- **Success (200):** `{ "doctors": [Doctor], "pagination": { "page", "limit", "total", "totalPages" } }`.
+
+#### `GET /api/doctors/:doctorId`
+- **Auth:** Required (`admin` only).
+- **Params:** `doctorId` must be a valid ObjectId.
+- **Query:** `includeInactive=true` allows inactive profile retrieval for admin.
+- **Success (200):** `{ "doctor": Doctor }`.
+- **Errors:** `400`, `401`, `403`, `404`.
+
+#### `PATCH /api/doctors/:doctorId`
+- **Auth:** Required (`admin` only).
+- **Body (JSON object, at least one field):** mutable fields only: `licenseNumber`, `licenseCountry`, `clinicAssignments`, `qualifications`, `bio`, `yearsOfExperience`, `consultationFee`, `slotDurationMinutes`, `isActive`. Unknown fields rejected. `bio`/`yearsOfExperience` may be `null` to clear. `clinicAssignments` is a complete replacement array when provided (same validation/integrity rules as create). No hard delete; use `isActive=false`. Role changes are not accepted.
+- **Success (200):** `{ "doctor": Doctor }`.
+- **Errors:** `400`, `401`, `403`, `404`, `409` license/profile conflict.
+
+**Doctor shape:** `{ "id", "userId", "licenseNumber", "licenseCountry", "clinicAssignments": [{ "clinicId", "departmentIds": [string], "primary", "isActive", "effectiveFrom": string|null, "effectiveTo": string|null }], "qualifications": [{ "degree", "institution", "year", "documentUrl"? }], "bio": string|null, "yearsOfExperience": number|null, "consultationFee": { "minor", "currency" }, "slotDurationMinutes", "isActive", "createdAt", "updatedAt" }`.
+
+**Audit logging (Stage 06C minimum):** structured console events are emitted for onboarding attempts/conflicts/creation, promotion attempt/success/failure, compensation deletion/failure, retry requests, profile updates/deactivation, and authorization-denied active-profile checks. Logs include IDs/field names/reason codes only (no PII, tokens, secrets, or request bodies).
+
 ## Candidate Resource Groups (Not Finalized)
 
 | Resource group (provisional) | Purpose (provisional) | Operations | Auth requirement | Status |
 | --- | --- | --- | --- | --- |
 | Users / Profiles | Account profile data | Self profile read/update implemented; admin/user management TBD | Protected | Partial (Stage 06A) |
 | Clinics / Departments | Clinic and department catalog for provider/booking foundations | Admin CRUD (no hard delete), authenticated read/list with pagination; active-only by default | Read: authenticated; Write: admin | Partial (foundation milestone) |
-| Providers | Provider profiles and availability | To be defined | To be defined | Planning only |
+| Doctors / Providers | Doctor/provider onboarding and profile management | Admin-only onboarding, retry-promotion, list/detail, patch/deactivate (no hard delete, no self-service) | Admin (Stage 06C) | Partial (Stage 06C backend) |
 | Appointments | Booking, rescheduling, cancellation, and lookup | To be defined | Protected (proposed) | Planning only |
 | Consultations | Telehealth consultation records | To be defined | Protected (proposed) | Planning only |
 | Payments | Stripe payment flows and status | To be defined | Protected (proposed) | Planning only |
@@ -150,3 +208,5 @@ Only the endpoints listed above are currently implemented; all other endpoint co
 - 2026-12-21: Noted the operational health endpoint and its MongoDB status reporting.
 - 2026-12-23: Documented Stage 06A provisional profile self-service endpoints (`GET/PATCH /api/profile`) and current implemented auth/health endpoints.
 - 2026-12-23: Documented clinic/department foundation endpoints (admin-managed CRUD without hard delete; authenticated paginated reads; admin-only `includeInactive` management view). No role-assignment endpoints added.
+- 2026-12-23: Documented Stage 06C doctor management/provider onboarding backend (admin-only). Added `POST /api/doctors`, `POST /api/doctors/:doctorId/onboarding/retry-promotion`, `GET/PATCH/GET-by-id /api/doctors` with trusted server-side Better Auth role promotion, explicit retry (no auto-promotion), compensation on promotion failure, assignment integrity validation, structured audit logging, and no hard-delete/role-mutation-on-deactivation. Atlas doctor indexes remain unprovisioned/unverified.
+- 2026-12-23: Stage 06C correction: documented post-promotion canonical-role verification, safer ambiguous-outcome compensation (preserve profile when role is already doctor or role cannot be verified), and corrected the future doctor-only authorization helper contract (requires canonical `doctor` role verified server-side + active Doctor profile). Atlas unique-index production gate and non-atomic role-promotion limitation remain.
