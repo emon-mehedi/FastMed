@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -202,12 +203,23 @@ export function AuthPanel() {
             <p className="text-muted-foreground">{session.user.email}</p>
           </div>
           <div className="flex flex-col gap-2">
-            <Button type="button" variant="outline" onClick={handleVerifyApiAccess} disabled={submitting || checkingApi}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleVerifyApiAccess}
+              disabled={submitting || checkingApi}
+            >
               {checkingApi ? "Checking API access..." : "Verify protected API access"}
             </Button>
             <Button type="button" variant="ghost" onClick={handleSignOut} disabled={submitting || checkingApi}>
               {submitting ? "Signing out..." : "Sign out"}
             </Button>
+            <Link
+              href="/profile"
+              className="inline-flex items-center justify-center rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Manage profile
+            </Link>
           </div>
         </div>
       ) : (
