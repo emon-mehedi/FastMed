@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, Clock, LoaderCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Banner, CopyButton, ErrorGuidanceBanner, Field, inputClass } from "@/components/admin/admin-feedback";
 import { ClinicAssignmentsEditor } from "@/components/admin/clinic-assignments-editor";
@@ -187,15 +187,24 @@ export function DoctorDetailManager({ doctorId }: { doctorId: string }) {
                   <CopyButton value={doctor.userId} />
                 </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setReloadNonce((current) => current + 1)}
-                disabled={loading}
-              >
-                <RefreshCw data-icon="inline-start" className={loading ? "animate-spin" : ""} aria-hidden="true" />
-                Refresh
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/admin/doctors/${doctor.id}/availability`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                >
+                  <Clock className="size-4" aria-hidden="true" />
+                  Manage availability
+                </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReloadNonce((current) => current + 1)}
+                  disabled={loading}
+                >
+                  <RefreshCw data-icon="inline-start" className={loading ? "animate-spin" : ""} aria-hidden="true" />
+                  Refresh
+                </Button>
+              </div>
             </div>
 
             <dl className="mt-5 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-2 lg:grid-cols-4">

@@ -1,8 +1,23 @@
 import type { RequestHandler } from "express";
 import { HttpError } from "../../utils/httpError";
 import { parseIncludeInactiveQuery, parseObjectIdParam, parsePagination } from "../../utils/requestValidation";
+import { discoverActiveDoctors, parseDoctorDiscoveryQuery } from "./doctorDiscovery";
 import { createDoctor, getDoctorById, listDoctors, patchDoctor, retryDoctorPromotion } from "./doctor.service";
 import { parseDoctorCreateBody, parseDoctorPatchBody, parseRetryPromotionBody } from "./doctor.validation";
+
+export const listDiscoverableDoctorsHandler: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.auth) {
+      throw new HttpError(401, "Authentication required.");
+    }
+
+    const query = parseDoctorDiscoveryQuery(req.query as Record<string, unknown>);
+    const result = await discoverActiveDoctors(query);
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const createDoctorHandler: RequestHandler = async (req, res, next) => {
   try {

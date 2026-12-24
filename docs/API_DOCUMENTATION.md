@@ -33,6 +33,7 @@
 | PATCH | `/api/clinics/:clinicId/departments/:departmentId` | Bearer JWT + `admin` role | Update mutable department fields / deactivate (`isActive=false`) | Implemented (clinic/department foundation) |
 | POST | `/api/doctors` | Bearer JWT + `admin` role | Onboard an existing Better Auth user as a doctor (create Doctor profile + trusted role promotion) | Implemented (Stage 06C) |
 | POST | `/api/doctors/:doctorId/onboarding/retry-promotion` | Bearer JWT + `admin` role | Explicitly retry incomplete onboarding role promotion (no auto-promotion) | Implemented (Stage 06C) |
+| GET | `/api/doctors/discover` | Bearer JWT | Read-only public projection of active doctors with active effective clinic/department assignments (patient booking discovery) | Implemented (Stage 07 addition) |
 | GET | `/api/doctors` | Bearer JWT + `admin` role | List doctor profiles (active only by default; admin can request inactive with `includeInactive=true`) | Implemented (Stage 06C) |
 | GET | `/api/doctors/:doctorId` | Bearer JWT + `admin` role | Get doctor profile detail | Implemented (Stage 06C) |
 | PATCH | `/api/doctors/:doctorId` | Bearer JWT + `admin` role | Update mutable doctor profile fields / replace assignments / deactivate (`isActive=false`) | Implemented (Stage 06C) |
@@ -174,6 +175,15 @@
 
 **Audit logging (Stage 06C minimum):** structured console events are emitted for onboarding attempts/conflicts/creation, promotion attempt/success/failure, compensation deletion/failure, retry requests, profile updates/deactivation, and authorization-denied active-profile checks. Logs include IDs/field names/reason codes only (no PII, tokens, secrets, or request bodies).
 
+### `GET /api/doctors/discover` (Stage 07 discovery addition)
+
+- **Auth:** Required (`Authorization: Bearer <jwt>`); any canonical role. Declared before `/api/doctors/:doctorId`.
+- **Query:** optional `clinicId` and `departmentId` (valid ObjectIds), `page` (default 1), `limit` (default 20, max 100). Unknown query fields are rejected with `400`.
+- **Success (200):** `{ "doctors": [...], "pagination": { "page", "limit", "total", "totalPages" } }` where each doctor is the safe public projection `{ "id", "bio", "yearsOfExperience", "consultationFee": { "minor", "currency" }, "slotDurationMinutes", "clinicAssignments": [{ "clinicId", "departmentIds", "primary" }] }`.
+- **Visibility:** active `DoctorModel` profiles with at least one active, currently effective clinic assignment in an active clinic with active departments; `clinicId`/`departmentId` filters narrow assignments. Admin-only fields (`userId`, `licenseNumber`, `licenseCountry`, `qualifications`, timestamps, inactive assignments) are never returned.
+- **Errors:** `400` invalid/unknown query, `401` missing/invalid auth, `503` auth/database unavailable.
+- **Note:** Discovery is a read-only booking directory; active assignment and canonical `doctor` role checks remain authoritative in the slot generation and booking endpoints.
+
 ### Availability & Slot Generation (Stage 07 backend)
 
 **Authorization/scope (server-enforced):**
@@ -277,9 +287,9 @@
 | --- | --- | --- | --- | --- |
 | Users / Profiles | Account profile data | Self profile read/update implemented; admin/user management TBD | Protected | Partial (Stage 06A) |
 | Clinics / Departments | Clinic and department catalog for provider/booking foundations | Admin CRUD (no hard delete), authenticated read/list with pagination; active-only by default | Read: authenticated; Write: admin | Partial (foundation milestone) |
-| Doctors / Providers | Doctor/provider onboarding and profile management | Admin-only onboarding, retry-promotion, list/detail, patch/deactivate (no hard delete, no self-service) | Admin (Stage 06C) | Partial (Stage 06C backend) |
-| Availability / Slots | Doctor recurring rules, exceptions, and slot generation | Implemented (Stage 07 backend; no frontend): doctor/admin rule CRUD, active assignment checks, precedence-aware slot query | Read: authenticated; Rule write: doctor own / admin | Partial (Stage 07 backend) |
-| Appointments | Booking, rescheduling, cancellation, and lookup | Implemented (Stage 07 backend; no frontend, no Stripe payment integration): booking with hold, role-scoped list/detail, cancel, reschedule, status transitions, hold expiry | `patient` booking; `patient`/`doctor`/`admin` lifecycle | Partial (Stage 07 backend) |
+| Doctors / Providers | Doctor/provider onboarding, profile management, and authenticated discovery | Admin-only onboarding, retry-promotion, list/detail, patch/deactivate; read-only public projection for patient discovery | Write: Admin (Stage 06C); Discovery: authenticated | Partial (Stage 06C + Stage 07 discovery) |
+| Availability / Slots | Doctor recurring rules, exceptions, and slot generation | Implemented (Stage 07 backend + frontend): doctor/admin rule CRUD, active assignment checks, precedence-aware slot query, doctor `/availability` and admin `/admin/doctors/[doctorId]/availability` UI | Read: authenticated; Rule write: doctor own / admin | Implemented (Stage 07 frontend + backend) |
+| Appointments | Booking, rescheduling, cancellation, and lookup | Implemented (Stage 07 backend + frontend; no Stripe payment integration): booking with hold, role-scoped list/detail, cancel, reschedule, status transitions, hold expiry, patient booking flow, role-aware dashboard and detail UI | `patient` booking; `patient`/`doctor`/`admin` lifecycle | Implemented (Stage 07 frontend + backend; payment integration pending) |
 | Consultations | Telehealth consultation records | To be defined | Protected (proposed) | Planning only |
 | Payments | Stripe payment flows and status | To be defined | Protected (proposed) | Planning only |
 | AI features | Endpoints using the Google Gemini API | To be defined | Protected (proposed) | Planning only |
@@ -323,3 +333,4 @@ Only the endpoints listed above are currently implemented; all other endpoint co
 - 2026-12-23: Documented Stage 06C doctor management/provider onboarding backend (admin-only). Added `POST /api/doctors`, `POST /api/doctors/:doctorId/onboarding/retry-promotion`, `GET/PATCH/GET-by-id /api/doctors` with trusted server-side Better Auth role promotion, explicit retry (no auto-promotion), compensation on promotion failure, assignment integrity validation, structured audit logging, and no hard-delete/role-mutation-on-deactivation. Atlas doctor indexes remain unprovisioned/unverified.
 - 2026-12-23: Stage 06C correction: documented post-promotion canonical-role verification, safer ambiguous-outcome compensation (preserve profile when role is already doctor or role cannot be verified), and corrected the future doctor-only authorization helper contract (requires canonical `doctor` role verified server-side + active Doctor profile). Atlas unique-index production gate and non-atomic role-promotion limitation remain.
 - 2026-12-24: Documented Stage 07 backend availability/appointment endpoints and contracts: doctor-owned availability CRUD with admin management, active clinic assignment/canonical role checks, slot generation precedence and DST gap/ambiguity policy, trusted server-derived booking fee/key/duration/timezone, 15-minute configurable hold and idempotent expiry scheduler, role-scoped list/detail, status transition matrix, cancellation/reschedule atomic flows, MongoDB transactions with duplicate-key 409 mapping, and the Atlas partial-index production gate.
+- 2026-12-24: Documented the Stage 07 frontend appointment experience and the authenticated read-only `GET /api/doctors/discover` addition that unblocks patient doctor discovery (all `/api/doctors` list/detail routes remain admin-only). Stripe payment integration and Atlas partial-index provisioning remain pending.

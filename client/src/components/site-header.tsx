@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, HeartPulse, Stethoscope, UserRound } from "lucide-react";
+import {
+  Building2,
+  CalendarDays,
+  CalendarPlus,
+  Clock,
+  HeartPulse,
+  Stethoscope,
+  UserRound,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -38,8 +46,21 @@ export function SiteHeader() {
           ...baseNavItems,
           { href: "/admin/clinics", label: "Clinics", icon: Building2 },
           { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
+          { href: "/appointments", label: "Appointments", icon: CalendarDays },
         ]
-      : baseNavItems;
+      : role === "doctor"
+        ? [
+            ...baseNavItems,
+            { href: "/availability", label: "Availability", icon: Clock },
+            { href: "/appointments", label: "Appointments", icon: CalendarDays },
+          ]
+        : role === "patient"
+          ? [
+              ...baseNavItems,
+              { href: "/appointments/book", label: "Book visit", icon: CalendarPlus },
+              { href: "/appointments", label: "Appointments", icon: CalendarDays },
+            ]
+          : baseNavItems;
 
   return (
     <header className="border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">

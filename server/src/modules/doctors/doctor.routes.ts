@@ -4,6 +4,7 @@ import { requireRoles } from "../../middleware/authorize";
 import {
   createDoctorHandler,
   getDoctorHandler,
+  listDiscoverableDoctorsHandler,
   listDoctorsHandler,
   patchDoctorHandler,
   retryDoctorPromotionHandler,
@@ -19,5 +20,6 @@ doctorRouter.post(
   retryDoctorPromotionHandler,
 );
 doctorRouter.get("/", authenticate, requireRoles("admin"), listDoctorsHandler);
+doctorRouter.get("/discover", authenticate, listDiscoverableDoctorsHandler);
 doctorRouter.get("/:doctorId", authenticate, requireRoles("admin"), getDoctorHandler);
 doctorRouter.patch("/:doctorId", authenticate, requireRoles("admin"), patchDoctorHandler);

@@ -26,7 +26,7 @@ async function getAuthToken(): Promise<string> {
   return tokenResult.data.token;
 }
 
-async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAuthToken();
   const response = await fetch(`${apiBaseUrl}${path}`, {
     ...init,
